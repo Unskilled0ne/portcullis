@@ -1,0 +1,23 @@
+# portcullis: an OWASP CRS / ModSecurity WAF in front of a dummy origin.
+# Attack traffic must be blocked (403) before it reaches the origin; benign
+# traffic must pass (200). Images are pinned by digest.
+services:
+  origin:
+    image: nginx@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
+    volumes:
+      - ./backend/index.html:/usr/share/nginx/html/index.html:ro
+    networks: [edge]
+
+  waf:
+    image: owasp/modsecurity-crs@sha256:1c939a520bdcbd39c1f4ea3f2ef2b7c17963131a5725c252ec09bacaab995c92
+    environment:
+      BACKEND: http://origin:80
+      MODSEC_RULE_ENGINE: "On"      # enforce, not detect-only
+      BLOCKING_PARANOIA: "2"         # CRS paranoia level
+      ANOMALY_INBOUND: "5"
+      ANOMALY_OUTBOUND: "4"
+    depends_on: [origin]
+    networks: [edge]
+
+networks:
+  edge: {}
